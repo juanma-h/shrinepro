@@ -414,9 +414,19 @@
     <script>
       const productForm = document.querySelector('.main-product-form');
       if (productForm) {
+        const nativeProductForm = productForm.querySelector('form');
         document.querySelectorAll('[id^="SectionAtcBtn-"]').forEach(btn => {
           btn.addEventListener('click', (e) => {
-            productForm.handleSubmit(e);
+            e.preventDefault();
+            if (typeof productForm.handleSubmit === 'function') {
+              productForm.handleSubmit(e);
+              return;
+            }
+            if (nativeProductForm && typeof nativeProductForm.requestSubmit === 'function') {
+              nativeProductForm.requestSubmit();
+              return;
+            }
+            if (nativeProductForm) nativeProductForm.submit();
           })
         })
       }
