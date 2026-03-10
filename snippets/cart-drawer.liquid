@@ -601,17 +601,47 @@
             {%- when 'payment_badges' -%}
               <div class='payment-badges-block' style="--margin-top: {{ block.settings.margin_top | divided_by: 10.0 }}rem;--margin-bottom: {{ block.settings.margin_bottom | divided_by: 10.0 }}rem;" {{ block.shopify_attributes }}>
                 <ul class="payment-badges" role="list">
-                  {% assign enabled_payment_types = shop.enabled_payment_types %}
-                  {% if block.settings.enabled_payment_types != blank %}
-                    {% assign enabled_payment_types = block.settings.enabled_payment_types | remove: ' ' | split: ',' %}
-                  {% endif %}
-            
+                  {% liquid
+                    assign enabled_payment_types = shop.enabled_payment_types
+                    if block.settings.enabled_payment_types != blank
+                      assign enabled_payment_types = block.settings.enabled_payment_types | split: ','
+                    endif
+                    assign rendered_payment_icons = 0
+                  %}
+
                   {%- for type in enabled_payment_types -%}
-                    {% assign payment_type = type | strip %}
-                    <li class="list-payment__item">
+                    {% liquid
+                      assign payment_type = type | strip | downcase | replace: ' ', '_'
+                      if payment_type == 'mastercard'
+                        assign payment_type = 'master'
+                      elsif payment_type == 'americanexpress'
+                        assign payment_type = 'american_express'
+                      elsif payment_type == 'dinersclub'
+                        assign payment_type = 'diners_club'
+                      elsif payment_type == 'googlepay'
+                        assign payment_type = 'google_pay'
+                      elsif payment_type == 'applepay'
+                        assign payment_type = 'apple_pay'
+                      elsif payment_type == 'shopifypay'
+                        assign payment_type = 'shopify_pay'
+                      elsif payment_type == 'klarna_pay_later'
+                        assign payment_type = 'klarna-pay-later'
+                      endif
+                    %}
+                    {% capture payment_icon %}
                       {{ payment_type | payment_type_svg_tag: class: 'icon icon--full-color' }}
-                    </li>
+                    {% endcapture %}
+                    {% if payment_icon contains '<svg' %}
+                      <li class="list-payment__item">
+                        {{ payment_icon }}
+                      </li>
+                      {% assign rendered_payment_icons = rendered_payment_icons | plus: 1 %}
+                    {% endif %}
                   {%- endfor -%}
+
+                  {% if rendered_payment_icons == 0 and request.design_mode %}
+                    <li class="list-payment__item caption">No payment icons available. Configure payment gateways or enter valid icons in this block.</li>
+                  {% endif %}
                 </ul>
               </div>
             {% when 'product_upsells' %}
